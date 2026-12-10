@@ -25,6 +25,13 @@ MATCH_PATTERNS = [
     r'a*?',
     r'\d{105}',
     r'\d{102,105}',
+    r'(?>ab)+c',
+    r'(?>a)',
+    r'(?>foo|bar)baz',
+    r'a*+b',
+    r'\d++',
+    r'x?+y',
+    r'(?:ab){2,3}+c',
 ]
 
 SEARCH_PATTERNS = [
