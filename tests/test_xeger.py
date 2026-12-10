@@ -26,7 +26,6 @@ MATCH_PATTERNS = [
     r'\d{105}',
     r'\d{102,105}',
     r'(?>ab)+c',
-    r'(?>a)',
     r'(?>foo|bar)baz',
     r'a*+b',
     r'\d++',

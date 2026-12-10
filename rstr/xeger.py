@@ -38,8 +38,6 @@ class Xeger:
             'category': lambda x: self._categories[x],
             'branch': lambda x: ''.join(self._handle_state(i) for i in self._random.choice(x[1])),
             'subpattern': lambda x: self._handle_group(x),
-            # Python 3.11+: (?>...) and possessive quantifiers (*+, ++, ?+,
-            # {m,n}+) generate the same text as their plain forms
             'atomic_group': lambda x: ''.join(self._handle_state(i) for i in x),
             'assert': lambda x: ''.join(self._handle_state(i) for i in x[1]),
             'assert_not': lambda x: '',

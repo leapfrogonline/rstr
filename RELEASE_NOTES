@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Move CI to GitHub Actions, publish releases from GitHub Actions with PyPI trusted publishing.
-- Fix KeyError in xeger() for atomic groups `(?>...)` and possessive quantifiers (`*+`, `++`, `?+`, `{m,n}+`), new in Python 3.11 (#52)
+- Fix KeyError on atomic groups and possessive quantifiers (#52)
 
 ## 4.0.0
 
