@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Move CI to GitHub Actions, publish releases from GitHub Actions with PyPI trusted publishing.
+- Fix KeyError on atomic groups and possessive quantifiers (#52)
 
 ## 4.0.0
 
