@@ -41,6 +41,7 @@ REPEATED_MATCH_CASES = [
     (r'.+', None),
     (r'a*', 100),
     (r'b+', 100),
+    (r'(?:(?:^|;)(AAA|BBB|CCC))+$', None),
 ]
 
 
