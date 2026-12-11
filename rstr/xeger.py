@@ -4,7 +4,12 @@ import typing
 from collections.abc import Callable, Mapping, Sequence
 from random import Random, SystemRandom
 from re import Pattern
-from re._constants import MAXREPEAT  # type: ignore[import-not-found]
+from re._constants import (  # type: ignore[import-not-found]
+    AT,
+    AT_BEGINNING,
+    AT_BEGINNING_STRING,
+    MAXREPEAT,
+)
 from typing import Any
 
 SYSTEM_RANDOM = SystemRandom()
@@ -18,6 +23,7 @@ class Xeger:
         self._random = random
         self.star_plus_limit = star_plus_limit
         self._cache: dict[str, str] = {}
+        self._emitted = False
         _wordchars = string.ascii_letters + string.digits + '_'
         self._categories: dict[str, str] = {
             'category_digit': string.digits,
@@ -36,7 +42,7 @@ class Xeger:
             'any': lambda x: self._random.choice(_any_but_newline),
             'range': lambda x: [chr(i) for i in range(x[0], x[1] + 1)],
             'category': lambda x: self._categories[x],
-            'branch': lambda x: ''.join(self._handle_state(i) for i in self._random.choice(x[1])),
+            'branch': lambda x: self._handle_branch(x[1]),
             'subpattern': lambda x: self._handle_group(x),
             'atomic_group': lambda x: ''.join(self._handle_state(i) for i in x),
             'assert': lambda x: ''.join(self._handle_state(i) for i in x[1]),
@@ -64,6 +70,7 @@ class Xeger:
             pattern = typing.cast(str, string_or_regex)
 
         parsed = sre_parse.parse(pattern)
+        self._emitted = False
         result = self._build_string(parsed)
         self._cache.clear()
         return result
@@ -80,8 +87,18 @@ class Xeger:
         # Python 3.16 parses a single-member class as a bare CATEGORY/RANGE
         # atom, so route it through _handle_in to get a single character
         if opcode in ('category', 'range'):
-            return self._handle_in([state])
-        return self._cases[opcode](value)
+            result = self._handle_in([state])
+        else:
+            result = self._cases[opcode](value)
+        if result:
+            self._emitted = True
+        return result
+
+    def _handle_branch(self, branches: Sequence[Any]) -> str:
+        if self._emitted:
+            # ^ can't match once text has been generated
+            branches = [b for b in branches if not _at_beginning(b)] or branches
+        return ''.join(self._handle_state(i) for i in self._random.choice(branches))
 
     def _handle_group(self, value: Sequence[Any]) -> str:
         result = ''.join(self._handle_state(i) for i in value[-1])
@@ -116,3 +133,7 @@ class Xeger:
         for i in range(times):
             result.append(''.join(self._handle_state(i) for i in value))
         return ''.join(result)
+
+
+def _at_beginning(branch: Sequence[Any]) -> bool:
+    return bool(branch) and branch[0] in ((AT, AT_BEGINNING), (AT, AT_BEGINNING_STRING))
