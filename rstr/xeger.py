@@ -95,9 +95,8 @@ class Xeger:
         return result
 
     def _handle_branch(self, branches: Sequence[Any]) -> str:
-        if self._emitted:
-            # ^ can't match once text has been generated
-            branches = [b for b in branches if not _at_beginning(b)] or branches
+        if self._emitted:  # ^ (start) can't match if we've already emitted text
+            branches = list(filter(self._not_start, branches)) or branches
         return ''.join(self._handle_state(i) for i in self._random.choice(branches))
 
     def _handle_group(self, value: Sequence[Any]) -> str:
@@ -134,6 +133,7 @@ class Xeger:
             result.append(''.join(self._handle_state(i) for i in value))
         return ''.join(result)
 
-
-def _at_beginning(branch: Sequence[Any]) -> bool:
-    return bool(branch) and branch[0] in ((AT, AT_BEGINNING), (AT, AT_BEGINNING_STRING))
+    @staticmethod
+    def _not_start(branch: Sequence[Any]) -> bool:
+        is_start = bool(branch) and branch[0] in ((AT, AT_BEGINNING), (AT, AT_BEGINNING_STRING))
+        return not is_start
