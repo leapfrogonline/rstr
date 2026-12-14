@@ -64,6 +64,17 @@ class TestXeger(unittest.TestCase):
                         self.assertLessEqual(len(result), max_length)
                     self.assertIsNotNone(re.match(pattern, result))
 
+    def test_end_assertions_in_alternatives(self) -> None:
+        for pattern in (
+            r'^(?:(?:1\d{2}|[1-9]?\d|2[0-4]\d|25[0-5])(?:\.(?!$)|$)){4}$',
+            r'(?:a$|b)c',
+            r'(?:a(?!$)|b)',
+            r'(?:a$|b(?!$)){2}c',
+        ):
+            with self.subTest(pattern=pattern):
+                for _ in range(100):
+                    self.assertIsNotNone(re.fullmatch(pattern, self.rs.xeger(pattern)))
+
     def test_patterns_search(self) -> None:
         for pattern in SEARCH_PATTERNS:
             with self.subTest(pattern=pattern):
