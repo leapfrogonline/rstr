@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 4.0.1
+
 - Move CI to GitHub Actions, publish releases from GitHub Actions with PyPI trusted publishing.
 - Fix KeyError on atomic groups and possessive quantifiers (#52)
 - Fix `^` in an alternation after other text (#36)
