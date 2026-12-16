@@ -70,6 +70,10 @@ class TestXeger(unittest.TestCase):
             r'(?:a$|b)c',
             r'(?:a(?!$)|b)',
             r'(?:a$|b(?!$)){2}c',
+            r'(?:a$|b(?!$)){2}()',
+            r'(?:a$|b(?!$)){2}x{0}',
+            r'(?:a$|b(?!$)){2}(?=\Z)',
+            r'(?:a$|b(?!$)){2}()c',
         ):
             with self.subTest(pattern=pattern):
                 for _ in range(100):

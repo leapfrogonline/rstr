@@ -84,7 +84,8 @@ class Xeger:
         newstr = []
         outer_end = self._at_end
         last = len(parsed) - 1
-        while last >= 0 and parsed[last][0] == AT:
+        # Skip only suffixes that cannot consume text, including empty groups.
+        while last >= 0 and parsed[last : last + 1].getwidth()[1] == 0:
             last -= 1
         for index, state in enumerate(parsed):
             self._at_end = outer_end and index >= last
