@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Respect `$` and `(?!$)` in repeated alternatives (#31)
+
 ## 4.0.1
 
 - Move CI to GitHub Actions, publish releases from GitHub Actions with PyPI trusted publishing.
