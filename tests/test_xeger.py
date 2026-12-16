@@ -74,10 +74,20 @@ class TestXeger(unittest.TestCase):
             r'(?:a$|b(?!$)){2}x{0}',
             r'(?:a$|b(?!$)){2}(?=\Z)',
             r'(?:a$|b(?!$)){2}()c',
+            r'(?:a$|b(?!$)){2}\n',
+            r'(?:a$|b(?!$)){2}(\n)()',
+            r'(?:a\Z|b(?!\Z)){2}\n',
         ):
             with self.subTest(pattern=pattern):
                 for _ in range(100):
                     self.assertIsNotNone(re.fullmatch(pattern, self.rs.xeger(pattern)))
+
+    def test_end_assertions_before_lookahead(self) -> None:
+        for suffix in (r'(?=c)', r'((?=c))', r'(?=c){1,2}', r'(?=\n)', r'(?=c){0}'):
+            pattern = r'(?:a$|b(?!$)){2}' + suffix
+            with self.subTest(pattern=pattern):
+                for _ in range(100):
+                    self.assertIsNotNone(re.match(pattern, self.rs.xeger(pattern)))
 
     def test_patterns_search(self) -> None:
         for pattern in SEARCH_PATTERNS:

@@ -27,7 +27,8 @@ class Xeger:
         self.star_plus_limit = star_plus_limit
         self._cache: dict[str, str] = {}
         self._emitted = False
-        self._at_end = True
+        # 'end' at the end of the string, 'newline' before a final newline, else None
+        self._at_end: str | None = 'end'
         _wordchars = string.ascii_letters + string.digits + '_'
         self._categories: dict[str, str] = {
             'category_digit': string.digits,
@@ -74,7 +75,7 @@ class Xeger:
             pattern = typing.cast(str, string_or_regex)
 
         parsed = sre_parse.parse(pattern)
-        self._at_end = True
+        self._at_end = 'end'
         self._emitted = False
         result = self._build_string(parsed)
         self._cache.clear()
@@ -83,15 +84,63 @@ class Xeger:
     def _build_string(self, parsed: Any) -> str:
         newstr = []
         outer_end = self._at_end
-        last = len(parsed) - 1
-        # Skip only suffixes that cannot consume text, including empty groups.
-        while last >= 0 and parsed[last : last + 1].getwidth()[1] == 0:
-            last -= 1
+        last = self._last_text(parsed, len(parsed))
+        # $ also matches before a final newline
+        before_newline = None
+        if outer_end == 'end' and last >= 0 and self._is_newline(parsed[last]):
+            before_newline = self._last_text(parsed, last)
         for index, state in enumerate(parsed):
-            self._at_end = outer_end and index >= last
+            if index >= last:
+                self._at_end = outer_end
+            elif before_newline is not None and index >= before_newline:
+                self._at_end = 'newline'
+            else:
+                self._at_end = None
             newstr.append(self._handle_state(state))
         self._at_end = outer_end
         return ''.join(newstr)
+
+    @classmethod
+    def _last_text(cls, parsed: Any, stop: int) -> int:
+        """Index of the last item before stop that can emit text, or -1."""
+        index = stop - 1
+        while index >= 0 and cls._emits_nothing(parsed[index]):
+            index -= 1
+        return index
+
+    @classmethod
+    def _is_newline(cls, state: Any) -> bool:
+        """Whether the item always emits exactly one newline."""
+        opcode, value = state
+        opcode = opcode.name.lower()
+        if opcode == 'literal':
+            return bool(value == ord('\n'))
+        if opcode in ('assert', 'subpattern'):
+            items = value[-1]
+        elif opcode == 'atomic_group':
+            items = value
+        elif opcode in ('min_repeat', 'max_repeat', 'possessive_repeat') and value[:2] == (1, 1):
+            items = value[2]
+        else:
+            return False
+        last = cls._last_text(items, len(items))
+        return last >= 0 and cls._is_newline(items[last]) and cls._last_text(items, last) < 0
+
+    @classmethod
+    def _emits_nothing(cls, state: Any) -> bool:
+        opcode, value = state
+        opcode = opcode.name.lower()
+        if opcode in ('at', 'assert_not'):
+            return True
+        if opcode == 'branch':
+            return all(all(map(cls._emits_nothing, branch)) for branch in value[1])
+        if opcode in ('min_repeat', 'max_repeat', 'possessive_repeat'):
+            return value[1] == 0 or all(map(cls._emits_nothing, value[2]))
+        if opcode in ('assert', 'subpattern'):  # xeger emits a lookahead's text
+            return all(map(cls._emits_nothing, value[-1]))
+        if opcode == 'atomic_group':
+            return all(map(cls._emits_nothing, value))
+        return False
 
     def _handle_state(self, state: Any) -> Any:
         opcode, value = state
@@ -115,12 +164,16 @@ class Xeger:
     def _matches_end(self, branch: Sequence[Any]) -> bool:
         if not branch:
             return True
-        end = ((AT, AT_END), (AT, AT_END_STRING))
-        if branch[-1] in end:
-            return self._at_end
+        if branch[-1] == (AT, AT_END):
+            return self._at_end is not None
+        if branch[-1] == (AT, AT_END_STRING):
+            return self._at_end == 'end'
         op, value = branch[-1]
-        if op == ASSERT_NOT and value[0] == 1 and len(value[1]) == 1 and value[1][0] in end:
-            return not self._at_end
+        if op == ASSERT_NOT and value[0] == 1 and len(value[1]) == 1:
+            if value[1][0] == (AT, AT_END):
+                return self._at_end is None
+            if value[1][0] == (AT, AT_END_STRING):
+                return self._at_end != 'end'
         return True
 
     def _handle_group(self, value: Sequence[Any]) -> str:
@@ -155,7 +208,7 @@ class Xeger:
         times = self._random.randint(start_range, end_range)
         outer_end = self._at_end
         for i in range(times):
-            self._at_end = outer_end and i == times - 1
+            self._at_end = outer_end if i == times - 1 else None
             result.append(self._build_string(value))
         self._at_end = outer_end
         return ''.join(result)
